@@ -1,0 +1,28 @@
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#1D5D90"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F4F8"
+textColor = "#13213C"
+headingFont = "Montserrat, sans-serif"
+baseFontSize = 17
+headingFontSizes = ["2.6rem", "1.45rem"]
+headingFontWeights = [600, 600]
+
+[[theme.fontFaces]]
+family = "Montserrat"
+url = "app/static/Montserrat.ttf"
+weight = "100 900"
+
+[theme.sidebar]
+backgroundColor = "#101C36"
+textColor = "#E4EAF5"

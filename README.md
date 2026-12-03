@@ -11,6 +11,10 @@ pip install -r requirements.txt
 pytest
 ```
 
+Keep this folder somewhere that is **not synced to iCloud** (on a Mac, not
+Desktop or Documents if "Desktop & Documents" sync is on). Otherwise the system
+removes files from the disk when space is low and every command stalls.
+
 If Python says `No module named 'altair_post'` on a Mac, the system has marked
 the environment's files as hidden. Fix with `chflags -R nohidden .venv`.
 
@@ -26,6 +30,15 @@ python -m altair_post all                  # rebuild everything from data/raw
 The first uses the satellite results already on disk and needs no hand labelling
 or control points. The second also redoes the satellite work (the first time it
 downloads from Microsoft Planetary Computer, later it uses the cache).
+
+## Dashboard
+
+```bash
+pip install -r dashboard/requirements.txt
+cd dashboard && streamlit run app.py -- --data ../outputs/dashboard
+```
+
+See `dashboard/README.md`.
 
 ## Drop day
 

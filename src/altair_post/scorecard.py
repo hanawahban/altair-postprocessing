@@ -79,7 +79,9 @@ def environment_row(results, req):
     found = sampling(results["table"], results["flight"])
     if found is None:
         return row(*title, UNKNOWN, reason="no timed readings")
-    empty = ", ".join(f"{k} empty in {v} of {found['rows']}" for k, v in found["empty"].items() if v)
+    names = {"temp_c": "temperature", "rh_pct": "humidity", "pressure_hpa": "pressure"}
+    empty = ", ".join(f"{names[k]} empty in {v} of {found['rows']} readings"
+                      for k, v in found["empty"].items() if v)
     return row(*title, judge(found["rate"] >= req["readings_per_s"]),
                f"{found['rate']:.2f} complete readings/s; {found['share_within']:.0%} of intervals "
                f"within 1 s; {found['where']}",

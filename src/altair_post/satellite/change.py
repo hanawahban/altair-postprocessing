@@ -46,10 +46,10 @@ def yearly_series(archive, model, years):
     return pd.DataFrame(rows)
 
 
-def yearly_classes(archive, model, years):
+def yearly_classes(archive, model, years, aoi="study"):
     """Area of every class in every year (primary method), with a 95% interval."""
     settings = archive.config["analysis"]
-    method, aoi = settings["primary_method"], "study"
+    method = settings["primary_method"]
     rng = np.random.default_rng(settings["validation"]["seed"])
     rows = []
     for year in years:

@@ -240,6 +240,23 @@ def control_area(config, candidate, model, epochs, refresh):
     return archive, compare_epochs(archive, model, epochs)
 
 
+def save_control(recorder, archive, model, found, epochs, primary):
+    """Maps and tables of the chosen control area, for the export."""
+    for key in epochs:
+        for name, arrays in [
+                (f"control_classes_{primary}_{key}.npz", {"classes": found["methods"][primary]["maps"][key]}),
+                (f"control_composite_{key}.npz", {"composite": found["composites"][key]})]:
+            path = recorder.path("maps", name)
+            np.savez_compressed(path, **arrays)
+            recorder.done(path)
+    recorder.table(found["methods"][primary]["matrix"], "tables", "satellite",
+                   "control_change_matrix.csv")
+    years = sorted({y for a, b in epochs.values() for y in range(a, b + 1)})
+    recorder.table(change.yearly_classes(archive, model, years, "control"),
+                   "tables", "satellite", "control_area_by_class.csv")
+    return {k: s.dates for k, s in found["stacks"].items()}
+
+
 # ---------------------------------------------------------------- everything
 
 def accuracy_rows(config, result, epochs):
@@ -388,7 +405,9 @@ def run_analysis(config, refresh=False):
                                              result["water"]["after"])
     recorder.table(temperature, "tables", "satellite", "surface_temperature.csv")
 
-    control_rows, control_since = [], []
+    control_rows, control_since, control_dates = [], [], None
+    for old in ["control_change_matrix.csv", "control_area_by_class.csv"]:
+        (config["paths"]["tables"] / "satellite" / old).unlink(missing_ok=True)
     for candidate in config["control_candidates"]:
         print(f"control candidate: {candidate['name']}", flush=True)
         local, found = control_area(config, candidate, model, epochs, refresh)
@@ -399,10 +418,14 @@ def run_analysis(config, refresh=False):
         for method in change.METHODS:
             frame = found["methods"][method]["areas"]
             control_rows += frame.assign(area=candidate["name"]).to_dict("records")
+        if candidate["name"] == config["control_aoi"]:
+            control_dates = save_control(recorder, local, model, found, epochs, primary)
         later = change.since_reference(local, model, epochs["after"][1])
         if later is not None:
             control_since += later.assign(area=candidate["name"]).to_dict("records")
     chosen = config["control_aoi"]
+    if chosen and chosen not in [c["name"] for c in config["control_candidates"]]:
+        raise ValueError(f"control_aoi '{chosen}' is not one of control_candidates")
     if control_rows:
         recorder.table(pd.DataFrame(control_rows), "tables", "satellite", "control_change.csv")
     if control_since:
@@ -416,6 +439,7 @@ def run_analysis(config, refresh=False):
                "proposal": proposal, "control_area": chosen, "primary_method": primary,
                "scenes": {k: len(s.ids) for k, s in result["stacks"].items()},
                "scene_dates": {k: s.dates for k, s in result["stacks"].items()},
+               "control_scene_dates": control_dates,
                "verdicts": verdicts,
                "sensor_agreement_pct": sensors["agreement_pct"] if sensors else None,
                "human_labels": int(accuracy.loc[accuracy["reference"] == "human labels",

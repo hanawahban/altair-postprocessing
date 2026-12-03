@@ -54,13 +54,16 @@ def write_png(path, image):
 
 # ---------------------------------------------------------------- satellite
 
-def satellite_maps(out, config, summary):
+def satellite_maps(out, config, summary, aoi="study", area=None):
+    """area: the config of the study or control area, which fixes the pixel grid."""
+    area = area or config
+    prefix = "" if aoi == "study" else f"{aoi}_"
     primary = config["analysis"]["primary_method"]
-    grid = make_grid(config, "landsat")
+    grid = make_grid(area, "landsat")
     maximum = config["satellite"]["quicklook_max_reflectance"]
     for key, years in summary["epochs"].items():
-        classes = config["paths"]["maps"] / f"classes_{primary}_{key}.npz"
-        composite = config["paths"]["maps"] / f"composite_{key}.npz"
+        classes = config["paths"]["maps"] / f"{prefix}classes_{primary}_{key}.npz"
+        composite = config["paths"]["maps"] / f"{prefix}composite_{key}.npz"
         if not classes.exists() or not composite.exists():
             continue
         values = np.load(composite)["composite"]
@@ -69,12 +72,12 @@ def satellite_maps(out, config, summary):
                   "true_colour": (np.nan_to_num(np.clip(rgb, 0, 1), nan=1.0) * 255).astype(np.uint8)}
         state = "" if summary["epochs_approved"] else " (provisional)"
         for kind, image in images.items():
-            identifier = f"study_{key}_{kind}"
+            identifier = f"{aoi}_{key}_{kind}"
             write_png(out.path(f"maps/{identifier}.png"), image)
             out.maps.append({"id": identifier, "file": f"maps/{identifier}.png", "kind": kind,
-                             "aoi": "study", "epoch": key,
+                             "aoi": aoi, "epoch": key,
                              "epoch_label": f"{years[0]}–{years[1]}{state}", "sensor": "Landsat",
-                             "scene_dates": summary["scene_dates"][key],
+                             "scene_dates": summary["scene_dates" if aoi == "study" else "control_scene_dates"][key],
                              "pixel_size_m": grid.resolution, "crs": config["crs"],
                              "bounds_latlon": latlon_bounds(grid.bounds, config["crs"])})
 
@@ -87,12 +90,20 @@ def satellite(out, config, inputs):
     summary = json.loads(summary_path.read_text())
     inputs.append(summary_path)
     satellite_maps(out, config, summary)
+    chosen = next((c for c in config["control_candidates"]
+                   if c["name"] == summary["control_area"]), None)
+    if chosen:
+        satellite_maps(out, config, summary, "control", {**config, "aoi": chosen})
     if out.maps:
         out.json("maps/index.json", out.maps)
 
     by_class = tables / "area_by_class.csv"
     if by_class.exists():
-        out.csv("area_timeseries.csv", pd.read_csv(by_class))
+        series = pd.read_csv(by_class)
+        extra = tables / "control_area_by_class.csv"
+        if chosen and extra.exists():
+            series = pd.concat([series, pd.read_csv(extra)])
+        out.csv("area_timeseries.csv", series)
     primary = summary["primary_method"]
     matrix = tables / f"change_matrix_{primary}.csv"
     if matrix.exists():
@@ -100,7 +111,14 @@ def satellite(out, config, inputs):
         frame["from_class"] = frame["from_class"].map(CLASS_KEYS)
         frame["to_class"] = frame["to_class"].map(CLASS_KEYS)
         epochs = {k: f"{v[0]}-{v[1]}" for k, v in summary["epochs"].items()}
-        out.csv("change_matrix.csv", frame.assign(aoi="study", from_epoch=epochs["before"],
+        frame = frame.assign(aoi="study")
+        control = tables / "control_change_matrix.csv"
+        if chosen and control.exists():
+            extra = pd.read_csv(control)
+            extra["from_class"] = extra["from_class"].map(CLASS_KEYS)
+            extra["to_class"] = extra["to_class"].map(CLASS_KEYS)
+            frame = pd.concat([frame, extra.assign(aoi="control")])
+        out.csv("change_matrix.csv", frame.assign(from_epoch=epochs["before"],
                                                   to_epoch=epochs["after"]))
     accuracy = tables / "accuracy_by_class.csv"
     if accuracy.exists():
@@ -180,10 +198,10 @@ def photos(out, config, results):
         if classes is not None:
             entry["class_overlay"] = f"overlays/{path.stem}.png"
             write_png(out.path(entry["class_overlay"]), classes)
-        entry["name"] = path.name
-        entries.append(entry)
-    entries.sort(key=lambda e: (e["time_utc"] is None, e["time_utc"] or "", e["name"]))
-    out.json("images.json", entries)
+        entry["file"] = entry["file"] or None
+        entries.append((path.name, entry))
+    entries.sort(key=lambda p: (p[1]["time_utc"] is None, p[1]["time_utc"] or "", p[0]))
+    out.json("images.json", [entry for _, entry in entries])
 
 
 def cross_scale(out, config, results):
@@ -210,6 +228,14 @@ def cross_scale(out, config, results):
         patches.append({"id": patch["id"], "caption": f"Photo {patch['file']}", "panels": panels})
         for record in patch["table"].to_dict("records"):
             fraction_rows.append({"patch_id": patch["id"], **record})
+        for source, size in [("sentinel2", 10), ("landsat", 30)]:
+            part = patch["satellite"].get(source)
+            if part and (part[0] > 0).any():
+                for name, value in C.CLASS_IDS.items():
+                    fraction_rows.append({
+                        "patch_id": patch["id"], "resolution_m": size, "source": source,
+                        "class": name,
+                        "fraction": float((part[0] == value).sum() / (part[0] > 0).sum())})
     if patches:
         out.json("scales/index.json", patches)
         out.csv("scales/fractions.csv", pd.DataFrame(fraction_rows))
