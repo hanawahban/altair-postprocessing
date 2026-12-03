@@ -16,4 +16,4 @@ data/raw/runs/*
 !data/raw/runs/HS-20261128-1212-C6DE/
 # contains a teammate's name and email address
 data/raw/runs/**/session.json
-data/labels/
+data/raw/**/*.tmp

@@ -56,5 +56,5 @@ def test_limit_range_and_supply_flags(config):
 
 
 def test_cli_later_stage_says_not_built(capsys):
-    assert main(["satellite"]) == 2
+    assert main(["classify"]) == 2
     assert "not built yet" in capsys.readouterr().out

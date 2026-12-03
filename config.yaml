@@ -25,6 +25,57 @@ aoi:
   lat: 26.24717
   lon: 50.58178
   half_size_m: 2500           # about 5 x 5 km
+satellite:
+  stac_url: https://planetarycomputer.microsoft.com/api/stac/v1
+  months: [8, 9, 10]          # same season every year; approved 3 Dec 2026
+  start_date: "1984-01-01"
+  end_date: "2026-12-03"      # fixed so that a rebuild finds the same scenes
+  search_tile_cloud_pct: 60   # loose first filter: cloud over the whole tile
+  max_cloud_pct: 10           # final filter: cloud over our study area only
+  download_workers: 8
+  grid_snap_m: 60             # study area edges are rounded out to this
+  haze_mad_factor: 3.0        # how unusual dark-pixel blue must be to flag haze
+  shift_warn_px: 0.5          # co-registration estimate that needs a look
+  shift_reference_years: [2023, 2024, 2025]
+  shift_max_px: 3.0           # larger estimates are treated as failed, not as real
+  coreg_box:                  # old built-up streets, unchanged in quick-looks since 1986
+    lat: 26.22965
+    lon: 50.58430
+    half_size_m: 600
+  quicklook_max_reflectance: 0.35
+  quicklook_per_page: 24
+  sentinel2:
+    collection: sentinel-2-l2a
+    resolution_m: 10
+    min_valid_pct: 90         # share of study area that must be usable
+    grid_offset_m: 0
+    bands: {blue: B02, green: B03, red: B04, nir: B08, swir1: B11, swir2: B12, scl: SCL}
+    offset_from_baseline: 4.0 # from this baseline, reflectance = (DN - 1000) / 10000
+    # SCL: 0 no data, 1 defective, 3 shadow, 8 and 9 cloud, 10 cirrus
+    nodata_classes: [0]
+    cloud_classes: [1, 3, 8, 9, 10]
+    water_class: 6
+    # Before this baseline the cloud mask marks bright sand and roofs as cloud
+    # (about a third of the study area on clear days). For those scenes the
+    # classes below are believed only over the sea, and cloud is measured there.
+    land_cloud_unreliable_below: 4.0
+    land_cloud_unreliable_classes: [8, 9]
+    sea_reference: {worldcover_year: "2021", water_code: 80}
+    offset_check_tolerance_dn: 250   # median DN of water in SWIR1 may sit this far below the offset
+  landsat:
+    collection: landsat-c2-l2
+    resolution_m: 30
+    min_valid_pct: 70         # lower: Landsat 7 stripes remove about 20% after May 2003
+    grid_offset_m: 15         # Landsat pixel edges fall on 15 m, not 0 m
+    bands: {blue: blue, green: green, red: red, nir: nir08, swir1: swir16, swir2: swir22, qa: qa_pixel}
+    thermal_bands: [lwir11, lwir]   # Landsat 8/9, then 4/5/7
+    allowed_tiers: [T1]       # T2 = USGS could not locate the image to full accuracy
+    qa_fill_bit: 0
+    qa_cloud_bits: [1, 2, 3, 4]     # dilated cloud, cirrus, cloud, shadow
+    qa_water_bit: 7
+  worldcover:
+    collection: esa-worldcover
+    asset: map
 control_aoi: null             # un-reclaimed coast; candidates proposed in milestone 3
 crs: EPSG:32639               # UTM 39N
 release_height_m: null        # unknown

@@ -4,10 +4,11 @@ import argparse
 import sys
 
 from . import ingest, qc
+from .satellite import run_satellite
 from .config import load_config
 
 BUILT = ["ingest", "qc"]
-LATER = {"satellite": 2, "classify": 3, "change": 3, "flight": 4, "environment": 4,
+LATER = {"classify": 3, "change": 3, "flight": 4, "environment": 4,
          "link": 4, "images": 5, "georef": 5, "thermal": 5, "scales": 6,
          "scorecard": 7, "export": 7}
 
@@ -32,9 +33,11 @@ def list_runs(config):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="altair_post")
-    parser.add_argument("stage", choices=[*BUILT, "all", *LATER])
+    parser.add_argument("stage", choices=[*BUILT, "all", "satellite", *LATER])
     parser.add_argument("--run", help="folder name under data/raw/runs")
     parser.add_argument("--config", default="config.yaml")
+    parser.add_argument("--refresh", action="store_true",
+                        help="satellite: search the catalogue again")
     args = parser.parse_args(argv)
 
     if args.stage in LATER:
@@ -42,6 +45,10 @@ def main(argv=None):
         return 2
     try:
         config = load_config(args.config)
+        if args.stage == "satellite":
+            for path in run_satellite(config, refresh=args.refresh):
+                print(f"  wrote {path}")
+            return 0
         if args.run:
             runs = [args.run]
         elif args.stage == "all":
