@@ -12,16 +12,9 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from .contracts import TELEMETRY_COLUMNS as CONTRACT
 from .provenance import write_meta
 
-# Column order of the telemetry data contract (the dashboard depends on it)
-CONTRACT = [
-    "run_id", "time_utc", "time_local", "t_rel_s", "packet_id", "temp_c", "rh_pct",
-    "pressure_hpa", "alt_firmware_m", "height_m", "phase", "ax_g", "ay_g", "az_g",
-    "gx_dps", "gy_dps", "gz_dps", "lat", "lon", "rail_5v", "rssi", "snr",
-    "flag_gap", "flag_missing", "flag_no_fix", "flag_imu_limit", "flag_range",
-    "flag_supply",
-]
 # Extra columns kept after the contract columns. Empty if the source lacks them.
 EXTRA = ["battery_percent_raw", "lat_raw", "lon_raw", "radio_id", "heading_deg",
          "image_count", "battery_v"]

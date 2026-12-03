@@ -140,6 +140,9 @@ def add_shifts(log, loaded, config):
     years = [str(y) for y in settings["shift_reference_years"]]
     log["shift_x_px"] = log["shift_y_px"] = np.nan
     log["shift_note"] = ""
+    if not settings.get("coreg_box"):
+        log["shift_note"] = "not estimated: no unchanged box chosen"
+        return log
     for sensor, group in log[log["auto_used"]].groupby("sensor"):
         recent = group[group["date"].str[:4].isin(years)]
         if recent.empty:
@@ -241,7 +244,8 @@ def worldcover_figure(scenes, config, path, version):
     plt.close(fig)
 
 
-def write_outputs(scenes, failures, config):
+def build_log(scenes, failures, config, review=True):
+    """Screen every scene. Returns (log, quick-look images, review files read)."""
     images, nir, rows = {}, {}, []
     year = config["satellite"]["sentinel2"]["sea_reference"]["worldcover_year"]
     reference = [s for s in scenes if s["sensor"] == "worldcover"
@@ -272,7 +276,15 @@ def write_outputs(scenes, failures, config):
     failed_fit = log["shift_note"] == "estimate failed"
     log.loc[failed_fit, "auto_used"] = False
     log.loc[failed_fit, "reason"] = "could not be lined up on unchanged ground"
-    log, review_files = apply_review(log, config)
+    if review:
+        log, review_files = apply_review(log, config)
+    else:
+        log["used"], log["review_note"], review_files = log["auto_used"], "", []
+    return log, images, review_files
+
+
+def write_outputs(scenes, failures, config):
+    log, images, review_files = build_log(scenes, failures, config)
 
     tables = config["paths"]["tables"] / "satellite"
     figures = config["paths"]["figures"] / "satellite"

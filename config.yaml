@@ -76,7 +76,48 @@ satellite:
   worldcover:
     collection: esa-worldcover
     asset: map
-control_aoi: null             # un-reclaimed coast; candidates proposed in milestone 3
+control_aoi: null             # name of the chosen candidate; null until the team picks
+control_candidates:           # proposed coasts; check their figures before choosing
+  - {name: west_coast_zallaq_south, lat: 26.0000, lon: 50.4870, half_size_m: 2500}
+  - {name: west_coast_south, lat: 25.9200, lon: 50.5150, half_size_m: 2500}
+  - {name: east_coast_south, lat: 25.9600, lon: 50.6150, half_size_m: 2500}
+
+analysis:
+  # Epochs: null means "propose from the yearly water series" (marked provisional).
+  before_epoch: null          # e.g. [1998, 2002]
+  after_epoch: null           # e.g. [2022, 2026]
+  epochs_approved: false
+  epoch_length_years: 5
+  baseline_years: 10          # first years used to describe the unchanged coast
+  min_scenes_per_year: 3      # fewer than this is plotted but not used to find onset
+  onset_drop_pct: 3.0         # water fraction this far below baseline counts as change
+  water_occurrence: 0.5       # a pixel is water if water in at least this share of scenes
+  otsu_limits: [-0.3, 0.5]    # per-scene MNDWI threshold outside this is replaced by 0
+  rules:                      # method A, chosen before comparing with any reference
+    vegetation_ndvi: 0.2
+    bare_brightness: 0.28     # mean visible reflectance; brighter land = bare/reclaimed
+  forest:                     # method B
+    trees: 100
+    min_leaf: 5
+    samples_per_class: 4000
+    edge_erosion_px: 1
+    block_m: 1000
+    folds: 5
+    training_year: 2021
+    seed: 1
+  primary_method: forest      # rules | forest
+  bootstrap_samples: 200
+  yearly_bootstrap_samples: 50
+  validation:
+    points_per_epoch: 250
+    min_per_class: 30
+    chip_half_size_m: 300
+    seed: 2
+  shoreline:
+    min_body_px: 20           # smaller water bodies or islands are ignored
+    min_line_m: 300
+    transect_spacing_m: 50
+    transect_max_m: 3000
 crs: EPSG:32639               # UTM 39N
 release_height_m: null        # unknown
 tower: {lat: null, lon: null} # unknown
@@ -113,3 +154,80 @@ qc:
 flight:
   drop_min_m: 2.0             # MCR release trigger
   drop_window_s: 5.0          # the fall must happen within this time
+  falling_rate_ms: 1.5        # faster than this downwards counts as falling
+  accel_event_g: 0.5          # acceleration change that supports release or landing
+  accel_window_s: 3.0
+  landed_settle_s: 3.0        # ignore this long after landing before reading ground pressure
+  ground_window_s: 30.0       # length of the stationary ground readings
+  carry_up_rise_m: 2.0
+  steady_skip_s: 1.0          # left out of the descent-rate fit just after release
+  steady_min_height_m: 1.0
+
+requirements:
+  pdr_descent_ms: [5.0, 11.0]
+  mcr_parachute_estimate_ms: 3.83
+  images_per_s: 2.0
+  metadata_share: 0.95
+  thermal_frames: 5
+  readings_per_s: 1.0
+  packet_share: 0.8
+  thumbnails: 2
+  image_categories: 3
+  satellite_datasets: 2
+
+environment:
+  site_elevation_m: null      # needed to compare NASA POWER surface pressure
+  rain_days: 30
+
+images:
+  manifest_file: images_manifest.csv
+  extensions: [".jpg", ".jpeg", ".png"]
+  # Capture time from the file name, UTC, e.g. 20261210T081530.250Z
+  filename_time_pattern: "(\\d{8}T\\d{6}(?:\\.\\d+)?)Z?"
+  filename_time_uncertainty_s: 1.0   # assumed; override in flight_log.yaml
+  camera_ms_pattern: "ms(\\d+)"      # camera millisecond counter, e.g. IMG_ms81234.jpg
+  number_pattern: "IMG_(\\d+)"       # image number, matched to image_count in the SD log
+  interpolation_max_gap_s: 3.0
+  # Provisional until set from real sharp and blurred test photos
+  # (python -m altair_post blur-threshold --sharp DIR --blurred DIR)
+  analysis_width_px: 640
+  min_sharpness: 60.0
+  max_clipped_fraction: 0.25
+  contact_columns: 6
+  export_width_px: 1280
+  thumbnail_width_px: 320
+
+georef:
+  gcp_file: gcp.csv
+  lens_file: lens.json
+  checkerboard_inner_corners: [9, 6]
+  checkerboard_square_mm: 25.0
+  ransac_threshold_m: 3.0
+  min_points: 4
+  max_output_px: 2000
+
+surfaces:                     # drop-image classification
+  labels_file: image_labels.csv
+  work_width_px: 640
+  segments: 300
+  compactness: 10.0
+  trees: 200
+  folds: 5
+  min_images: 10              # fewer labelled images than this is flagged as too few
+  seed: 3
+  rules:
+    shadow_value: 0.15
+    vegetation_excess_green: 0.08
+    water_hue: [0.40, 0.72]
+    bare_hue: [0.04, 0.17]
+    bare_value: 0.45
+
+thermal:                      # used only when a run has files in thermal/
+  shape: [24, 32]
+  valid_range_c: [-40.0, 300.0]
+  min_valid_fraction: 0.9
+  emissivity: 0.95            # stated assumption; temperatures are apparent
+
+scales:
+  resolutions_m: [0.5, 1, 3, 10, 30]
+  min_coverage: 0.9           # share of a satellite pixel the photo must cover

@@ -1,4 +1,3 @@
-from altair_post.cli import main
 from altair_post.ingest import load_run
 from altair_post.qc import add_flags, run_qc
 from synthetic import write_run
@@ -53,8 +52,3 @@ def test_limit_range_and_supply_flags(config):
     assert flagged.index[flagged["flag_imu_limit"]].tolist() == [1]
     assert flagged.index[flagged["flag_range"]].tolist() == [2]
     assert flagged.index[flagged["flag_supply"]].tolist() == [3, 4]
-
-
-def test_cli_later_stage_says_not_built(capsys):
-    assert main(["classify"]) == 2
-    assert "not built yet" in capsys.readouterr().out
