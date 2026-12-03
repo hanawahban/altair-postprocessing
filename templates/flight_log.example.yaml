@@ -1,0 +1,16 @@
+# Copy into data/raw/runs/<run_id>/flight_log.yaml and fill in.
+# Leave a value as null if it was not measured. Do not guess.
+build: B
+camera_used: null
+camera_pointing: down
+thermal_flown: null           # true / false
+release_height_m: null
+release_height_method: null
+release_time_utc: null        # e.g. "2026-12-10T08:15:30Z"
+landing_time_utc: null
+tower_lat: null
+tower_lon: null
+reference_temperature_c: null
+reference_pressure_hpa: null
+sd_clock_zero_utc: null       # UTC time at which the SD log time_ms was 0
+clock_sync_notes: null

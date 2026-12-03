@@ -1,0 +1,64 @@
+# All paths, thresholds, coordinates and dates live here.
+timezone: Asia/Bahrain        # UTC+3
+
+paths:                        # relative to this file
+  runs: data/raw/runs
+  satellite_cache: data/raw/satellite
+  power: data/raw/power
+  labels: data/labels
+  processed: data/processed
+  figures: outputs/figures
+  tables: outputs/tables
+  maps: outputs/maps
+  dashboard: outputs/dashboard
+
+hardware:
+  build: B                    # A = Hexstar kit, B = PDR design, C = MCR upgrade
+  onboard_log: false          # team answer, 3 Dec 2026
+  packet_counter: false       # team answer, 3 Dec 2026
+  timed_capture: true         # team answer, 3 Dec 2026
+  # Thermal camera: no setting needed. It is used only if a run folder has
+  # files in thermal/. A run without them is valid ("not measured").
+
+aoi:
+  name: bahrain_bay
+  lat: 26.24717
+  lon: 50.58178
+  half_size_m: 2500           # about 5 x 5 km
+control_aoi: null             # un-reclaimed coast; candidates proposed in milestone 3
+crs: EPSG:32639               # UTM 39N
+release_height_m: null        # unknown
+tower: {lat: null, lon: null} # unknown
+camera:
+  hfov_deg: null              # measure; do not assume silently
+  pointing: down              # down | side
+
+ingest:
+  # File names looked for in a run folder, in order of preference.
+  sd_log_files: [sd_log.csv]
+  mission_control_files: [telemetry.csv]
+  serial_files: [serial.txt, serial.log]
+  session_file: session.json
+  flight_log_file: flight_log.yaml
+  images_dir: images
+  thumbnails_dir: thumbnails
+  thermal_dir: thermal
+
+imu:                          # MPU6050 settings in the supplied firmware
+  accel_range_g: 2.0
+  gyro_range_dps: 250.0
+  limit_fraction: 0.95        # flag values at or above this share of full scale
+
+qc:
+  gap_s: 1.5
+  supply_jump_v: 0.3          # change between two packets
+  ranges:                     # values outside these are flagged, never removed
+    temp_c: [-10, 60]
+    rh_pct: [0, 100]
+    pressure_hpa: [900, 1100]
+    lat: [25.5, 26.5]         # Bahrain
+    lon: [50.2, 50.9]
+
+flight:
+  drop_min_m: 2.0             # MCR release trigger
+  drop_window_s: 5.0          # the fall must happen within this time

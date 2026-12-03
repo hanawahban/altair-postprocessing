@@ -1,0 +1,8 @@
+# Libraries needed up to milestone 1. Later milestones add theirs.
+pandas>=2.2
+numpy>=1.26
+matplotlib>=3.8
+pyyaml>=6.0
+pytest>=8.0
+# installs our own package so that "python -m altair_post" works
+-e .
