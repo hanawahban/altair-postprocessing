@@ -49,12 +49,4 @@ uploaded to GitHub unless you add them to `.gitignore`'s exceptions.
 
 Each output has a `.meta.json` file listing its inputs, parameters and code version.
 
-## Progress
-
-| Milestone | Content | State |
-|---|---|---|
-| 0 | repository, config, command line, synthetic drop generator | done |
-| 1 | ingest and quality control | done |
-| 2 to 8 | satellite, classification, flight, images, scales, export, dashboard | not built |
-
 Synthetic data exists only in `tests/` and is never used for results.
