@@ -7,6 +7,7 @@ Raw files are only ever read.
 
 import json
 import math
+import re
 
 import numpy as np
 import pandas as pd
@@ -33,10 +34,8 @@ SD_NAMES = {
     "heading_deg": "heading_deg", "image_count": "image_count",
     "battery_V": "battery_v",
 }
-# Order of the fields in a raw serial / LoRa line. Gyro comes before acceleration.
-SERIAL_FIELDS = ["temp_c", "pressure_hpa", "alt_firmware_m", "gx_dps", "gy_dps",
-                 "gz_dps", "ax_g", "ay_g", "az_g", "lat", "lon", "rh_pct",
-                 "rail_5v", "radio_id"]
+# A line saved by our recorder starts with the time the laptop received it.
+STAMP = re.compile(r"^\d{4}-\d\d-\d\dT")
 
 
 def _require(table, columns, path):
@@ -68,26 +67,41 @@ def read_sd_log(path, flight_log):
     return table
 
 
-def read_serial(path):
-    """Raw lines. The last field (id) is absent over USB. No time is recorded."""
+def parse_line(line, fields):
+    """One raw telemetry line as a dictionary, or None if it is not telemetry.
+
+    fields is the order set in config.yaml. The last field (radio id) is absent
+    over USB. A leading UTC time is read if the recorder added one.
+    """
+    parts = [p.strip() for p in line.split(",")]
+    when = pd.NaT
+    if STAMP.match(parts[0]):
+        when = pd.to_datetime(parts.pop(0), utc=True, errors="coerce")
+    if len(parts) not in (len(fields) - 1, len(fields)):
+        return None
+    try:
+        values = [float(p) if p else math.nan for p in parts[:len(fields) - 1]]
+    except ValueError:
+        return None
+    row = dict(zip(fields, values))
+    row[fields[-1]] = parts[-1] if len(parts) == len(fields) else None
+    row["time_utc"] = when
+    return row
+
+
+def read_serial(path, fields):
+    """Raw lines. Times exist only if the recorder added them: none are assumed."""
     rows, skipped = [], 0
     for line in path.read_text(errors="replace").splitlines():
-        parts = [p.strip() for p in line.split(",")]
-        if len(parts) not in (len(SERIAL_FIELDS) - 1, len(SERIAL_FIELDS)):
+        row = parse_line(line, fields)
+        if row is None:
             skipped += bool(line.strip())
-            continue
-        try:
-            values = [float(p) if p else math.nan for p in parts[:13]]
-        except ValueError:
-            skipped += 1
-            continue
-        row = dict(zip(SERIAL_FIELDS, values))
-        row["radio_id"] = parts[13] if len(parts) == 14 else None
-        rows.append(row)
+        else:
+            rows.append(row)
     if not rows:
         raise ValueError(f"{path.name}: no readable telemetry lines")
     table = pd.DataFrame(rows)
-    table["time_utc"] = pd.Series(pd.NaT, index=table.index, dtype="datetime64[ns, UTC]")
+    table["time_utc"] = pd.to_datetime(table["time_utc"], utc=True)
     table.attrs["skipped_lines"] = skipped
     return table
 
@@ -154,7 +168,7 @@ def load_run(run_id, config):
     elif radio:
         source, path, table = "mission_control", radio, read_mission_control(radio)
     elif serial:
-        source, path, table = "serial_lines", serial, read_serial(serial)
+        source, path, table = "serial_lines", serial, read_serial(serial, names["serial_fields"])
     else:
         raise FileNotFoundError(f"no telemetry file in {folder}")
     inputs.insert(0, path)

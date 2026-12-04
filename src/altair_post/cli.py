@@ -10,13 +10,15 @@ RUN_STAGES = ["ingest", "qc", "flight", "environment", "link", "images", "therma
               "scales"]
 SATELLITE_STAGES = ["satellite", "classify", "change"]
 FINISH_STAGES = ["scorecard", "export", "all"]
-TOOLS = ["label", "gcp", "lens", "blur-threshold"]
+TOOLS = ["record", "label", "gcp", "lens", "blur-threshold"]
 
 
 def parser():
     p = argparse.ArgumentParser(prog="altair_post")
     p.add_argument("stage", choices=[*RUN_STAGES, *SATELLITE_STAGES, *FINISH_STAGES, *TOOLS])
     p.add_argument("--run", help="folder name under data/raw/runs")
+    p.add_argument("--port", help="record: serial port of the receiver")
+    p.add_argument("--baud", type=int, help="record: serial speed")
     p.add_argument("--file", help="image file name (label, gcp)")
     p.add_argument("--images", type=Path, help="folder of checkerboard photos (lens)")
     p.add_argument("--sharp", type=Path, help="folder of sharp test photos")
@@ -38,7 +40,12 @@ def show(files):
 
 
 def run_tool(args, config, p):
-    if args.stage in ("label", "gcp"):
+    if args.stage == "record":
+        if not args.run:
+            p.error("'record' needs --run")
+        from .receive import record
+        record(args.run, config, port=args.port, baud=args.baud)
+    elif args.stage in ("label", "gcp"):
         if not (args.run and args.file):
             p.error(f"'{args.stage}' needs --run and --file")
         if args.stage == "label":

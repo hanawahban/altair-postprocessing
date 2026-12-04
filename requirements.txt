@@ -9,6 +9,7 @@ pystac-client>=0.8
 planetary-computer>=1.0
 scikit-learn>=1.4
 opencv-python>=4.9
+pyserial>=3.5
 pytest>=8.0
 # installs our own package so that "python -m altair_post" works
 -e .

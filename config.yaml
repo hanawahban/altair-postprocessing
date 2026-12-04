@@ -130,11 +130,21 @@ ingest:
   sd_log_files: [sd_log.csv]
   mission_control_files: [telemetry.csv]
   serial_files: [serial.txt, serial.log]
+  # Order of the values in one raw serial / LoRa line, as in the Hexstar kit.
+  # Gyro comes before acceleration. The last one (radio id) is absent over USB.
+  # If our firmware sends something else, change this list to match.
+  serial_fields: [temp_c, pressure_hpa, alt_firmware_m, gx_dps, gy_dps, gz_dps,
+                  ax_g, ay_g, az_g, lat, lon, rh_pct, rail_5v, radio_id]
   session_file: session.json
   flight_log_file: flight_log.yaml
   images_dir: images
   thumbnails_dir: thumbnails
   thermal_dir: thermal
+
+receiver:                     # python -m altair_post record --run <run_id>
+  port: null                  # null = use the only USB serial port that is plugged in
+  baud: 9600                  # ASSUMED, not confirmed: must match Serial.begin() in our receiver
+  silence_warn_s: 5.0         # say so if nothing arrives for this long
 
 imu:                          # MPU6050 settings in the supplied firmware
   accel_range_g: 2.0

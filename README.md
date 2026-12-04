@@ -38,12 +38,90 @@ pip install -r dashboard/requirements.txt
 cd dashboard && streamlit run app.py -- --data ../outputs/dashboard
 ```
 
+The dashboard does not read the radio or the run folders. It shows what the last
+`export` or `all` wrote to `outputs/dashboard/`, so first run
+`python -m altair_post all --run <run_id>` for the run you want to show, then
+refresh the page. Without `--run`, the run shown is the last folder name in
+alphabetical order.
+
 See `dashboard/README.md`.
+
+## Picking up the CanSat signal
+
+```bash
+python -m altair_post record --run <run_id>     # Ctrl+C after landing
+python -m altair_post all --run <run_id>
+```
+
+Every line is saved unchanged to `serial.txt`, with the UTC time the laptop
+received it in front. The screen shows each packet and warns when a line cannot be
+read or nothing arrives. Use a new run id each time, and check that the laptop
+clock is set automatically.
+
+The serial speed and the order of the values are in `config.yaml` (`receiver`,
+`ingest.serial_fields`). The speed (9600) is an assumption until checked against
+our receiver. Saved lines are never lost by a wrong setting: fix the
+configuration and run the analysis again.
+
+If you use Mission Control instead, export `telemetry.csv` into the run folder.
+
+### Testing the receiver
+
+1. **Plug in.** Screw the antennas onto both LoRa boards before powering them:
+   transmitting without an antenna can damage the radio. Plug the receiver into
+   the laptop with a USB data cable (not a charge-only one). Power the CanSat from
+   its own battery, not from the laptop, or the test proves nothing about the
+   radio. Close the Arduino Serial Monitor and Mission Control: only one program
+   can use the port.
+2. **Check that the laptop sees the receiver.**
+
+   ```bash
+   python -m serial.tools.list_ports -v
+   ```
+
+   Look for an entry such as `/dev/cu.usbserial-...` or `/dev/cu.usbmodem...`. If
+   there is none, try another cable or USB socket, then check the driver for the
+   receiver's USB chip (often CH340 or CP2102).
+3. **Record for one minute**, then press Ctrl+C.
+
+   ```bash
+   python -m altair_post record --run test-radio-1
+   ```
+
+   | Screen shows | Meaning | What to do |
+   |---|---|---|
+   | counting lines with C and hPa | reading works | go to step 4 |
+   | `nothing received` | no data | check CanSat power, antennas, same frequency on both boards, receiver sketch |
+   | `UNREADABLE` and garbled symbols | wrong speed | try `--baud 115200` |
+   | `UNREADABLE` and clean text | different line format | change `ingest.serial_fields`, or ask for the reader to be adjusted |
+   | `nan %RH` | humidity sensor not answering | check the DHT11 |
+
+4. **Prove that the data is from our CanSat.** Switch it off: the lines stop and a
+   warning appears after about 5 s. Switch it on: they return. Hold a finger on the
+   temperature sensor: the temperature rises. Pressure near sea level should be
+   roughly 1000 to 1030 hPa. In `serial.txt`, radio lines have 14 values after the
+   time, the last being the radio id.
+5. **Rehearse range and a drop.** Put the receiver where it will be on drop day and
+   take the CanSat a drop-like distance away. Record, leave it still for 60 s,
+   carry it up two or more floors, wait, lower it quickly on a secured rope with
+   nobody underneath, and leave it still for 60 s. Then:
+
+   ```bash
+   python -m altair_post all --run test-drop-1
+   ```
+
+   Look at `outputs/figures/test-drop-1/height.png`. If it was lowered more slowly
+   than 2 m in 5 s, "no drop detected" is the correct result.
+
+When it works, write the correct speed into `config.yaml`. Before the final
+rebuild, move test run folders out of `data/raw/runs/`: `all` without `--run`
+processes every run.
 
 ## Drop day
 
-1. Make `data/raw/runs/<run_id>/` and copy in the files below. Keep our own copy:
-   Mission Control deletes sessions after 14 days.
+1. Record the radio signal (next section), or make `data/raw/runs/<run_id>/` and
+   copy in the files below. Keep our own copy: Mission Control deletes sessions
+   after 14 days.
 2. Fill in `flight_log.yaml` (copy `templates/flight_log.example.yaml`).
 3. Run `python -m altair_post all --run <run_id>`.
 4. Look at `outputs/figures/<run_id>/` (`height.png`, `contact_sheet.png`) and
@@ -54,7 +132,7 @@ See `dashboard/README.md`.
 | `telemetry.csv` | Mission Control export |
 | `session.json` | Mission Control session (kept off GitHub: personal details) |
 | `sd_log.csv` | onboard log, preferred if present |
-| `serial.txt` | raw serial or LoRa lines |
+| `serial.txt` | raw serial or LoRa lines, as saved by `record` |
 | `flight_log.yaml` | release height, times, camera, reference readings, clock sync |
 | `images/`, `thumbnails/` | camera files and previews received over radio |
 | `images_manifest.csv` | optional: `file,capture_time_utc,time_source,time_uncertainty_s` |
