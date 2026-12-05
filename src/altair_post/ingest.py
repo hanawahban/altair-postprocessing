@@ -36,6 +36,10 @@ SD_NAMES = {
 }
 # A line saved by our recorder starts with the time the laptop received it.
 STAMP = re.compile(r"^\d{4}-\d\d-\d\dT")
+# Our ground receiver (LoRaReceiver.ino) prints: Received: <packet> | RSSI: -69 dBm
+# Both ends are optional, so a bare packet is still read.
+RECEIVER = re.compile(r"(?:Received:\s*)?(?P<packet>.*?)"
+                      r"(?:\s*\|\s*RSSI:\s*(?P<rssi>-?\d+)\s*dBm)?")
 
 
 def _require(table, columns, path):
@@ -67,16 +71,21 @@ def read_sd_log(path, flight_log):
     return table
 
 
-def parse_line(line, fields):
+def parse_line(line, fields, pressure_range):
     """One raw telemetry line as a dictionary, or None if it is not telemetry.
 
-    fields is the order set in config.yaml. The last field (radio id) is absent
-    over USB. A leading UTC time is read if the recorder added one.
+    fields is the order set in config.yaml. The last field (radio id) is optional.
+    A leading UTC time is read if the recorder added one, and the signal strength
+    if our receiver printed it. A line without a pressure inside pressure_range
+    is rejected: it is probably in another order.
     """
-    parts = [p.strip() for p in line.split(",")]
     when = pd.NaT
-    if STAMP.match(parts[0]):
-        when = pd.to_datetime(parts.pop(0), utc=True, errors="coerce")
+    first, comma, rest = line.partition(",")
+    if comma and STAMP.match(first.strip()):
+        when = pd.to_datetime(first.strip(), utc=True, errors="coerce")
+        line = rest
+    found = RECEIVER.fullmatch(line.strip())
+    parts = [p.strip() for p in found["packet"].split(",")]
     if len(parts) not in (len(fields) - 1, len(fields)):
         return None
     try:
@@ -85,15 +94,20 @@ def parse_line(line, fields):
         return None
     row = dict(zip(fields, values))
     row[fields[-1]] = parts[-1] if len(parts) == len(fields) else None
+    low, high = pressure_range
+    if not low <= row["pressure_hpa"] <= high:  # a missing value (nan) fails too
+        return None
     row["time_utc"] = when
+    if found["rssi"]:
+        row["rssi"] = float(found["rssi"])
     return row
 
 
-def read_serial(path, fields):
+def read_serial(path, fields, pressure_range):
     """Raw lines. Times exist only if the recorder added them: none are assumed."""
     rows, skipped = [], 0
     for line in path.read_text(errors="replace").splitlines():
-        row = parse_line(line, fields)
+        row = parse_line(line, fields, pressure_range)
         if row is None:
             skipped += bool(line.strip())
         else:
@@ -168,7 +182,8 @@ def load_run(run_id, config):
     elif radio:
         source, path, table = "mission_control", radio, read_mission_control(radio)
     elif serial:
-        source, path, table = "serial_lines", serial, read_serial(serial, names["serial_fields"])
+        source, path = "serial_lines", serial
+        table = read_serial(serial, names["serial_fields"], names["serial_pressure_hpa"])
     else:
         raise FileNotFoundError(f"no telemetry file in {folder}")
     inputs.insert(0, path)

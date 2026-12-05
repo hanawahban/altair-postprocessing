@@ -58,9 +58,24 @@ received it in front. The screen shows each packet and warns when a line cannot 
 read or nothing arrives. Use a new run id each time, and check that the laptop
 clock is set automatically.
 
-The serial speed and the order of the values are in `config.yaml` (`receiver`,
-`ingest.serial_fields`). The speed (9600) is an assumption until checked against
-our receiver. Saved lines are never lost by a wrong setting: fix the
+The reader expects our receiver sketch (`LoRaReceiver.ino`, CDR slide 21), at
+9600 baud:
+
+```text
+Received: <packet> | RSSI: -69 dBm
+```
+
+The order of the values inside `<packet>` follows our data (the 28 Nov Mission
+Control export). It is set in `config.yaml` (`ingest.serial_fields`) and is **not
+yet checked** against a raw line from our CanSat. It is not the stock Hexstar order.
+
+| Position | 1 | 2 | 3 | 4 | 5 to 7 | 8 to 10 | 11, 12 | 13 | 14 (optional) |
+|---|---|---|---|---|---|---|---|---|---|
+| Value | temperature | humidity | pressure | firmware altitude | acceleration x, y, z | rotation x, y, z | latitude, longitude | supply voltage | radio id |
+
+A line is accepted only if its pressure is between 300 and 1100 hPa, so that a
+packet in another order shows as `UNREADABLE` instead of being mislabelled. This
+check cannot catch every wrong order. Saved lines are never lost: fix the
 configuration and run the analysis again.
 
 If you use Mission Control instead, export `telemetry.csv` into the run folder.
@@ -90,17 +105,19 @@ If you use Mission Control instead, export `telemetry.csv` into the run folder.
 
    | Screen shows | Meaning | What to do |
    |---|---|---|
-   | counting lines with C and hPa | reading works | go to step 4 |
+   | counting lines with C, hPa and dBm | reading works | go to step 4 |
+   | the receiver's two start-up messages as `UNREADABLE` | normal: they are not data | wait for packets |
    | `nothing received` | no data | check CanSat power, antennas, same frequency on both boards, receiver sketch |
    | `UNREADABLE` and garbled symbols | wrong speed | try `--baud 115200` |
-   | `UNREADABLE` and clean text | different line format | change `ingest.serial_fields`, or ask for the reader to be adjusted |
+   | `UNREADABLE` and clean text | different line format or order, or no pressure reading | compare the line with the table above; check the BMP180; change `ingest.serial_fields` |
    | `nan %RH` | humidity sensor not answering | check the DHT11 |
 
 4. **Prove that the data is from our CanSat.** Switch it off: the lines stop and a
    warning appears after about 5 s. Switch it on: they return. Hold a finger on the
    temperature sensor: the temperature rises. Pressure near sea level should be
-   roughly 1000 to 1030 hPa. In `serial.txt`, radio lines have 14 values after the
-   time, the last being the radio id.
+   roughly 1000 to 1030 hPa. Copy one `Received:` line from `serial.txt` and check
+   that the third value of the packet is pressure and that rotating the CanSat
+   changes values 8 to 10.
 5. **Rehearse range and a drop.** Put the receiver where it will be on drop day and
    take the CanSat a drop-like distance away. Record, leave it still for 60 s,
    carry it up two or more floors, wait, lower it quickly on a secured rope with

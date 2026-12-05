@@ -27,12 +27,12 @@ def find_port(config, port=None):
     raise ValueError(f"several USB serial ports, choose one with --port: {', '.join(found)}")
 
 
-def describe(line, fields):
+def describe(line, fields, pressure_range):
     """Short text for the screen."""
-    row = parse_line(line, fields)
+    row = parse_line(line, fields, pressure_range)
     if row is None:
         return f"UNREADABLE (saved anyway): {line[:80]}"
-    show = [("temp_c", "C"), ("pressure_hpa", "hPa"), ("rh_pct", "%RH")]
+    show = [("temp_c", "C"), ("pressure_hpa", "hPa"), ("rh_pct", "%RH"), ("rssi", "dBm")]
     return "  ".join(f"{row[name]:.2f} {unit}" for name, unit in show if name in row)
 
 
@@ -42,6 +42,7 @@ def save_lines(lines, path, config, echo=print, clock=lambda: datetime.now(timez
     lines yields bytes, or None when nothing arrived in time.
     """
     fields = config["ingest"]["serial_fields"]
+    limits = config["ingest"]["serial_pressure_hpa"]
     readable = unreadable = 0
     quiet_since = time.monotonic()
     # "x" refuses to open an existing file: raw data is never overwritten.
@@ -60,11 +61,11 @@ def save_lines(lines, path, config, echo=print, clock=lambda: datetime.now(timez
                 stamp = clock().strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
                 out.write(f"{stamp},{text}\n")
                 out.flush()
-                if parse_line(text, fields) is None:
+                if parse_line(text, fields, limits) is None:
                     unreadable += 1
                 else:
                     readable += 1
-                echo(f"{readable:5d}  {describe(text, fields)}")
+                echo(f"{readable:5d}  {describe(text, fields, limits)}")
         except KeyboardInterrupt:
             pass
     return readable, unreadable
