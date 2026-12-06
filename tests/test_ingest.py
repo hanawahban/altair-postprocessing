@@ -27,13 +27,13 @@ def test_raw_files_are_not_changed(config):
     assert raw.read_bytes() == before
 
 
-def test_serial_lines_in_our_order(config):
+def test_serial_lines_in_firmware_order(config):
     folder = config["paths"]["runs"] / "SYNTHETIC-serial"
     folder.mkdir()
     (folder / "serial.txt").write_text(
         "booting...\n"
-        "25.0,nan,1015.0,-15.0,0.1,0.2,0.3,1,2,3,0,0,4.9\n"
-        "25.0,,1015.0,-15.0,0.1,0.2,0.3,1,2,3,0,0,4.9,7\n")
+        "25.0,1015.0,-15.0,1,2,3,0.1,0.2,0.3,0,0,nan,4.9\n"
+        "25.0,1015.0,-15.0,1,2,3,0.1,0.2,0.3,0,0,,4.9,7\n")
     table, info = load_run("SYNTHETIC-serial", config)
     assert len(table) == 2 and info["skipped_lines"] == 1
     assert table["gx_dps"].iloc[0] == 1 and table["ax_g"].iloc[0] == 0.1

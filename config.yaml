@@ -130,12 +130,13 @@ ingest:
   sd_log_files: [sd_log.csv]
   mission_control_files: [telemetry.csv]
   serial_files: [serial.txt, serial.log]
-  # Order of the values inside the packet our CanSat sends: the order of our data
-  # in the 28 Nov Mission Control export (team decision, not the stock Hexstar order).
-  # NOT YET CHECKED against a raw line from our CanSat. The radio id is last and
-  # optional. The receiver's "Received:" and "| RSSI: ... dBm" are handled by the reader.
-  serial_fields: [temp_c, rh_pct, pressure_hpa, alt_firmware_m, ax_g, ay_g, az_g,
-                  gx_dps, gy_dps, gz_dps, lat, lon, rail_5v, radio_id]
+  # Order of the values inside the packet, as printed by printTelemetry() in
+  # Code/CANSAT.ino (ZainMayoof/ALTAIR): gyro before acceleration, humidity near the
+  # end, then the radio id (always 9 over LoRa, absent over USB). This is the source
+  # code, not yet checked against a raw line received from the flying board.
+  # "Received:" and "| RSSI: ... dBm" (TEST_LoRaReceiver.ino) are handled by the reader.
+  serial_fields: [temp_c, pressure_hpa, alt_firmware_m, gx_dps, gy_dps, gz_dps,
+                  ax_g, ay_g, az_g, lat, lon, rh_pct, rail_5v, radio_id]
   # A line whose pressure is missing or outside this (BMP180 range) is not accepted,
   # so a packet in another order is not silently mislabelled. The raw line is kept.
   serial_pressure_hpa: [300, 1100]
@@ -147,7 +148,7 @@ ingest:
 
 receiver:                     # python -m altair_post record --run <run_id>
   port: null                  # null = use the only USB serial port that is plugged in
-  baud: 9600                  # Serial.begin(9600) in LoRaReceiver.ino (CDR slide 21)
+  baud: 9600                  # Serial.begin(9600) in GROUND_STATION.ino
   silence_warn_s: 5.0         # say so if nothing arrives for this long
 
 imu:                          # MPU6050 settings in the supplied firmware

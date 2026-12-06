@@ -8,8 +8,8 @@ from altair_post.pipeline import run_pipeline
 from altair_post.receive import save_lines
 from synthetic import synthetic_drop
 
-ORDER = ["temperature", "humidity", "pressure", "altitude", "ax", "ay", "az", "gx", "gy", "gz",
-         "latitude", "longitude", "batteryVoltage"]
+ORDER = ["temperature", "pressure", "altitude", "gx", "gy", "gz", "ax", "ay", "az",
+         "latitude", "longitude", "humidity", "batteryVoltage"]
 
 
 def test_recorded_drop_is_detected_and_measured(config):
@@ -33,10 +33,13 @@ def test_recorded_drop_is_detected_and_measured(config):
     assert flight["release_height_m"]["value"] == pytest.approx(100.0, abs=8.0)
 
 
-# SYNTHETIC packet in our order
-PACKET = "25.30,45.12,1008.25,43.00,0.10,0.20,0.30,1.00,2.00,3.00,0.000000,0.000000,4.98,9"
+# SYNTHETIC packet in the order Code/CANSAT.ino prints
+PACKET = "25.30,1008.25,43.00,1.00,2.00,3.00,0.10,0.20,0.30,0.000000,0.000000,45.12,4.98,9"
 STAMPED = "2000-01-01T08:00:00.000Z,"
-# stock Hexstar example line: a different order, so it must not be accepted
+# SYNTHETIC line in the column order of the Mission Control export: not what the
+# firmware sends, so it must not be accepted
+EXPORT_ORDER = "25.30,45.12,1008.25,43.00,0.10,0.20,0.30,1.00,2.00,3.00,0.000000,0.000000,4.98,9"
+# stock Hexstar example line: the same order as our firmware
 HEXSTAR = ("25.30,1008.25,45.12,0.00,0.00,0.00,0.00,0.00,0.00,"
            "12.971599,77.594566,55.00,4.98,9")
 
@@ -58,6 +61,7 @@ def test_lines_from_our_receiver(config, stamp, before, after, rssi):
     assert (row["temp_c"], row["rh_pct"], row["pressure_hpa"]) == (25.30, 45.12, 1008.25)
     assert (row["ax_g"], row["gx_dps"], row["rail_5v"]) == (0.10, 1.00, 4.98)
     assert row["radio_id"] == "9"
+    assert row["alt_firmware_m"] == 43.00
     assert row.get("rssi") == rssi
     assert pd.notna(row["time_utc"]) == bool(stamp)
 
@@ -81,14 +85,19 @@ def test_receiver_messages_are_not_data(config, line):
 
 
 @pytest.mark.parametrize("line", [
-    HEXSTAR,
-    f"Received: {HEXSTAR} | RSSI: -69 dBm",
+    EXPORT_ORDER,
+    f"Received: {EXPORT_ORDER} | RSSI: -69 dBm",
     PACKET.replace("1008.25", ""),
     PACKET.replace("1008.25", "nan"),
     PACKET.replace("1008.25", "1200"),
 ])
 def test_lines_without_a_plausible_pressure_are_rejected(config, line):
     assert parse(config, line) is None
+
+
+def test_stock_example_line_is_read(config):
+    row = parse(config, HEXSTAR)
+    assert (row["pressure_hpa"], row["alt_firmware_m"], row["rh_pct"]) == (1008.25, 45.12, 55.0)
 
 
 def test_signal_strength_reaches_the_table(config):
