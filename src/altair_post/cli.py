@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .config import load_config
 
-RUN_STAGES = ["ingest", "qc", "flight", "environment", "link", "images", "thermal", "surfaces",
+RUN_STAGES = ["ingest", "qc", "flight", "environment", "link", "images", "surfaces",
               "scales"]
 SATELLITE_STAGES = ["satellite", "classify", "change"]
 FINISH_STAGES = ["scorecard", "export", "all"]

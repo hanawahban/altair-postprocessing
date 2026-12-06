@@ -1,6 +1,7 @@
 """Colours, CSS, banner, shoreline, tables, class key, chart style and map drawing."""
 
 import base64
+import io
 from pathlib import Path
 
 import altair as alt
@@ -43,6 +44,20 @@ CSS = f"""
   .banner h1 {{ color: #fff; font: 600 2.2rem Montserrat, sans-serif; max-width: none; line-height: 1.18; padding: 0; margin: 0 0 1rem; }}
   .banner p {{ color: #C5D0E4; max-width: 46ch; margin: 0; }}
   .banner img {{ width: 340px; max-width: 40%; }}
+  /* banner with a real satellite photo fading into the night colour on the left */
+  .banner.photo {{ position: relative; overflow: hidden; min-height: 380px; }}
+  .banner.photo .inner {{ position: relative; z-index: 1; min-height: 380px; padding: 2rem 5rem; }}
+  .banner.photo .inner > div {{ max-width: 46%; }}
+  .banner.photo .land {{
+    position: absolute; top: 0; right: 0; bottom: 0; width: 64%; max-width: none;
+    object-fit: cover; object-position: 50% 45%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 55%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 55%);
+  }}
+  .banner.photo .credit {{
+    position: absolute; right: 1rem; bottom: .5rem; z-index: 2; margin: 0; max-width: none;
+    color: #fff; font-size: .72rem; text-shadow: 0 0 4px #000, 0 0 2px #000;
+  }}
   .shore {{ display: block; height: 54px; }}
   .stMain h1 {{ max-width: 22ch; line-height: 1.2; }}
   .stMain h2 {{ margin-top: 2rem; }}
@@ -50,6 +65,9 @@ CSS = f"""
     .banner .inner {{ flex-direction: column-reverse; align-items: flex-start; gap: .8rem; padding: 1rem 1rem .6rem; }}
     .banner h1 {{ font-size: 1.8rem; }}
     .banner img {{ width: 210px; max-width: 70%; align-self: center; }}
+    .banner.photo .land {{ width: 100%; opacity: .55; -webkit-mask-image: none; mask-image: none; }}
+    .banner.photo .inner > div {{ max-width: none; }}
+    .banner.photo .inner {{ min-height: 300px; padding: 1.4rem 1rem; }}
     .stMain h1 {{ font-size: 1.9rem; }}
     .shore {{ height: 34px; }}
   }}
@@ -92,13 +110,28 @@ def shore():
     st.html(f"<div class='bleed'><img class='shore' style='width:100%' src='{SHORE}' alt=''></div>")
 
 
-def banner():
+def jpeg_uri(picture):
+    """A picture array as a small JPEG data address, for use inside the page."""
+    buffer = io.BytesIO()
+    Image.fromarray(np.asarray(picture)[:, :, :3]).save(buffer, "JPEG", quality=90)
+    return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def banner(picture=None, credit=""):
+    """Large banner for the first page. picture: the exported satellite photo, if any."""
+    words = ("<div><h1>How has reclamation<br>changed Bahrain's coast?</h1>"
+             "<p>We compare years of satellite records with photos from our own CanSat, "
+             "dropped from a tower, to see what changed and what a closer view adds.</p></div>")
+    if picture is not None:
+        st.html(
+            "<div class='bleed'><div class='banner photo'>"
+            f"<img class='land' src='{jpeg_uri(picture)}' alt='Satellite photo of Bahrain Bay'>"
+            f"<div class='inner'>{words}</div>"
+            f"<p class='credit'>{escape(credit)}</p></div></div>")
+        return
     emblem = data_uri((HERE / "assets" / "altair_emblem.svg").read_text())
     st.html(
-        "<div class='bleed'><div class='banner'><div class='inner'>"
-        "<div><h1>How has reclamation<br>changed Bahrain's coast?</h1>"
-        "<p>We compare years of satellite records with photos from our own CanSat, "
-        "dropped from a tower, to see what changed and what a closer view adds.</p></div>"
+        "<div class='bleed'><div class='banner'><div class='inner'>" + words +
         f"<img src='{emblem}' alt='ALTAIR emblem: an eagle under a star, circled by a satellite'>"
         "</div></div>"
         f"<img class='shore' style='width:100%' src='{SHORE}' alt=''></div>"

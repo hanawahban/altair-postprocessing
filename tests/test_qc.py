@@ -29,19 +29,6 @@ def test_no_counter_is_not_measurable(config):
     assert summary["delivery"]["fraction"] is None
 
 
-def test_run_without_thermal_reports_not_measured(config):
-    _, _, files, _, _ = qc_for(config)
-    assert "Thermal frames: not measured" in files[0].read_text()
-
-
-def test_thermal_frames_are_counted_when_present(config):
-    run_id, _ = write_run(config["paths"]["runs"])
-    thermal = config["paths"]["runs"] / run_id / "thermal"
-    thermal.mkdir()
-    (thermal / "frame_1.csv").write_text("synthetic")
-    assert load_run(run_id, config)[1]["thermal_files"] == 1
-
-
 def test_limit_range_and_supply_flags(config):
     run_id, _ = write_run(config["paths"]["runs"])
     table, _ = load_run(run_id, config)

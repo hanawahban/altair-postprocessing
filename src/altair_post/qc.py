@@ -11,8 +11,8 @@ from .provenance import write_meta
 
 IMU_ACCEL = ["ax_g", "ay_g", "az_g"]
 IMU_GYRO = ["gx_dps", "gy_dps", "gz_dps"]
-# Sensors every build carries. Thermal camera and magnetometer are optional and
-# never make a row "missing".
+# Sensors every build carries. The magnetometer is optional and never makes a
+# row "missing".
 CORE = ["temp_c", "rh_pct", "pressure_hpa", *IMU_ACCEL, *IMU_GYRO]
 FLAGS = ["flag_gap", "flag_missing", "flag_no_fix", "flag_imu_limit", "flag_range",
          "flag_supply"]
@@ -116,7 +116,6 @@ def report_text(s, info, config, version):
         f"- Images listed by the session: {_count(info['session_images'], 'no session file')}",
         f"- Image files in run folder: {_count(info['image_files'], 'no images folder')}",
         f"- Thumbnails received: {_count(info['thumbnail_files'], 'no thumbnails folder')}",
-        f"- Thermal frames: {_count(info['thermal_files'], 'no thermal data in this run')}",
     ]
     if info["session_packets"] is not None:
         lines.append(f"- Packets listed by the session: {info['session_packets']} "

@@ -5,7 +5,13 @@ from PIL import Image, ImageDraw
 import data
 import ui
 
-ui.banner()
+photo = data.map_entry("study_10m", "current", "true_colour")
+if photo is None:
+    ui.banner()
+else:
+    meta = photo[0]
+    ui.banner(photo[1], f"{meta['sensor']} true colour, {meta['epoch_label']}, "
+                        f"{meta['pixel_size_m']} m pixels. Contains modified Copernicus Sentinel data.")
 
 before = data.map_entry("study", "before", "classes")
 after = data.map_entry("study", "after", "classes")

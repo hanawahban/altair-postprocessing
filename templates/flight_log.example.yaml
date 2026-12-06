@@ -3,7 +3,6 @@
 build: B
 camera_used: null
 camera_pointing: down
-thermal_flown: null           # true / false
 release_height_m: null
 release_height_method: null
 release_time_utc: null        # e.g. "2026-12-10T08:15:30Z"

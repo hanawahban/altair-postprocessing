@@ -1,8 +1,8 @@
 """Run the stages for one run folder, in order."""
 
-from . import environment, flight, georef, images, ingest, link, qc, scales, surfaces, thermal
+from . import environment, flight, georef, images, ingest, link, qc, scales, surfaces
 
-ORDER = ["ingest", "qc", "flight", "environment", "link", "images", "thermal", "surfaces",
+ORDER = ["ingest", "qc", "flight", "environment", "link", "images", "surfaces",
          "scales"]
 
 
@@ -40,9 +40,6 @@ def run_pipeline(run_id, config, until="scales"):
         written += files
     if "images" in wanted:
         results["images"] = images.run_images(table, info, results["flight"], config)
-    if "thermal" in wanted:
-        results["thermal"], files = thermal.run_thermal(info, config)
-        written += files
     if "surfaces" in wanted:
         results["surfaces"], files = surfaces.run_surfaces(results["images"], info, config)
         written += files

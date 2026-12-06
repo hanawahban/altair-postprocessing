@@ -46,7 +46,8 @@ def test_full_run_scorecard_and_export(config):
 
     card, _ = run_scorecard(results, config)
     status = card.set_index("id")["status"]
-    assert status["S3"] == "not measured"        # no thermal camera
+    assert status["S3"] == "not measured"        # no thermal camera will be flown
+    assert "no thermal camera" in card.set_index("id").loc["S3", "reason"]
     assert status["S5"] == "met"
     assert status["S6"] == "not measured"        # no hand labels
     assert status["S7"] == "not measured"        # no satellite results in this test
@@ -88,17 +89,6 @@ def test_run_without_images_or_flight(config):
     status = card.set_index("id")["status"]
     assert status["S4"] == "not met"             # humidity never read
     assert status["R1"] == status["S1"] == "not measured"
-
-
-def test_thermal_frames_counted_when_fitted(config):
-    run_id, _ = write_run(config["paths"]["runs"])
-    folder = config["paths"]["runs"] / run_id / "thermal"
-    folder.mkdir()
-    for i in range(6):
-        np.save(folder / f"frame{i}.npy", np.full((24, 32), 25.0 + i))
-    (folder / "broken.csv").write_text("1,2,3")
-    results, _ = run_pipeline(run_id, config, until="thermal")
-    assert results["thermal"]["valid_frames"] == 6
 
 
 def test_camera_sync_and_manifest_times(config):

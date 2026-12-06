@@ -23,6 +23,14 @@ Run it from inside `dashboard/` so that the theme and font in `.streamlit/` load
 Keep the Streamlit version pinned: the styling depends on its internal names.
 Run it on a laptop; it is not deployed online.
 
+## First-page photo
+
+The photo on the Summary page is a real Sentinel-2 true-colour image of the study
+area (median of the clear August to October scenes of 2025 and 2026). `export`
+makes it from the satellite cache; the settings are `dashboard_picture` in
+`config.yaml`. It is stretched for looking at, not for measuring. Without it the
+page shows the emblem instead.
+
 ## Layout
 
 | File | Job |

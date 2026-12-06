@@ -153,7 +153,6 @@ processes every run.
 | `flight_log.yaml` | release height, times, camera, reference readings, clock sync |
 | `images/`, `thumbnails/` | camera files and previews received over radio |
 | `images_manifest.csv` | optional: `file,capture_time_utc,time_source,time_uncertainty_s` |
-| `thermal/` | thermal frames (`.csv` or `.npy`, 24 x 32); leave out until fitted |
 
 Only one telemetry file is required. Anything missing is reported as
 `not measured`. Files in `data/raw/` are never changed.
@@ -172,7 +171,7 @@ like `IMG_ms81234.jpg`). Without one, the image has no height. Nothing is guesse
 | `flight` | phases, release, landing, height, descent rate, IMU |
 | `environment`, `link` | sensor baselines, NASA POWER context, packets, thumbnails |
 | `images` | capture time, height, blur and exposure screening, contact sheet |
-| `thermal`, `surfaces`, `scales` | thermal maps, image classes, CanSat against satellite |
+| `surfaces`, `scales` | image classes, CanSat against satellite |
 | `satellite` | download and screen satellite scenes |
 | `classify`, `change` | land classes, epochs, change, shorelines, control areas |
 | `scorecard`, `export`, `all` | success criteria and `outputs/dashboard/` |
@@ -207,6 +206,8 @@ listing inputs, parameters and code version.
 
 ## What the results can and cannot say
 
+- No thermal camera will be flown, so success criterion S3 is always `not measured`.
+  Landsat surface temperature in the satellite study is unrelated to the camera.
 - Satellites answer what changed. The CanSat shows present-day detail only.
 - Without hand labels, classification accuracy is not measured. Agreement with
   ESA WorldCover is not accuracy.

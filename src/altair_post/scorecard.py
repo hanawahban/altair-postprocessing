@@ -45,13 +45,11 @@ def image_rows(results, req):
     return rows
 
 
-def thermal_row(results, req):
+def thermal_row(req):
+    """No thermal camera will be flown, so this criterion cannot be measured."""
     title = ("S3", "Thermal imaging", f"at least {req['thermal_frames']} valid frames")
-    thermal = results.get("thermal") or {"valid_frames": None, "reason": "no run processed"}
-    if thermal["valid_frames"] is None:
-        return row(*title, UNKNOWN, reason=thermal["reason"])
-    return row(*title, judge(thermal["valid_frames"] >= req["thermal_frames"]),
-               f"{thermal['valid_frames']} valid frames", f"outputs/tables/{results['run_id']}/thermal.md")
+    return row(*title, UNKNOWN, reason="no thermal camera in the flying build "
+                                       "(team decision, 6 Dec 2026)")
 
 
 def sampling(table, flight):
@@ -155,7 +153,7 @@ def descent_row(results, req):
 def build(results, config):
     req = config["requirements"]
     info = results.get("info")
-    rows = [*image_rows(results, req), thermal_row(results, req), environment_row(results, req),
+    rows = [*image_rows(results, req), thermal_row(req), environment_row(results, req),
             link_row(results, req, info), classification_row(results, req),
             satellite_row(config, req), descent_row(results, req)]
     return pd.DataFrame(rows, columns=CSV_COLUMNS["scorecard.csv"])

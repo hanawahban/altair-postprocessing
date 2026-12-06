@@ -40,13 +40,12 @@ def test_serial_lines_in_firmware_order(config):
     assert table["t_rel_s"].isna().all()  # no timestamps: never assume 1 Hz
 
 
-def test_sd_log_preferred_and_works_without_thermal_or_extras(config):
+def test_sd_log_preferred_and_works_without_extras(config):
     run_id, _ = write_run(config["paths"]["runs"])
     (config["paths"]["runs"] / run_id / "sd_log.csv").write_text(
         "time_ms,packet_no,pressure_hPa,temp_C\n1000,1,1015,25\n2000,2,1015,25\n")
     table, info = load_run(run_id, config)
     assert info["source"] == "sd_log"
-    assert info["thermal_files"] is None
     assert table["heading_deg"].isna().all() and table["time_utc"].isna().all()
     assert list(table["t_rel_s"]) == [0, 1]
 

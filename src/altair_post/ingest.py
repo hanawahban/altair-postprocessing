@@ -207,7 +207,6 @@ def load_run(run_id, config):
         "session_packets": session_packets,
         "image_files": count_files(folder / names["images_dir"]),
         "thumbnail_files": count_files(folder / names["thumbnails_dir"]),
-        "thermal_files": count_files(folder / names["thermal_dir"]),
     }
     return tidy(table, run_id, config["timezone"]), info
 

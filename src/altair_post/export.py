@@ -82,6 +82,39 @@ def satellite_maps(out, config, summary, aoi="study", area=None):
                              "bounds_latlon": latlon_bounds(grid.bounds, config["crs"])})
 
 
+def current_picture(out, config):
+    """A true-colour Sentinel-2 photo of the study area for the dashboard's first page.
+
+    Median of the screened clear scenes of the chosen years, so that clouds and
+    passing ships drop out. It is stretched for looking at, not for measuring.
+    """
+    from .satellite.stacks import Archive
+
+    settings = config["dashboard_picture"]
+    sensor = settings["sensor"]
+    stack = Archive.from_disk(config).stack(sensor, settings["years"])
+    if stack is None:
+        return
+    blue, green, red = stack.composite()[:3]
+    rgb = np.dstack([red, green, blue])
+    seen = np.isfinite(rgb).all(axis=2)
+    if not seen.any():
+        return
+    low, high = np.percentile(rgb[seen], [settings["low_percentile"],
+                                          settings["high_percentile"]])
+    shown = np.clip((np.nan_to_num(rgb, nan=high) - low) / (high - low), 0, 1)
+    shown = shown ** settings["gamma"]
+    grid = make_grid(config, sensor)
+    write_png(out.path("maps/study_current_true_colour.png"),
+              (shown[:, :, ::-1] * 255).astype(np.uint8))  # OpenCV writes blue, green, red
+    out.maps.append({
+        "id": "study_current_true_colour", "file": "maps/study_current_true_colour.png",
+        "kind": "true_colour", "aoi": "study_10m", "epoch": "current",
+        "epoch_label": f"{settings['years'][0]}\u2013{settings['years'][1]}",
+        "sensor": "Sentinel-2", "scene_dates": stack.dates, "pixel_size_m": grid.resolution,
+        "crs": config["crs"], "bounds_latlon": latlon_bounds(grid.bounds, config["crs"])})
+
+
 def satellite(out, config, inputs):
     tables = config["paths"]["tables"] / "satellite"
     summary_path = tables / "change_summary.json"
@@ -90,6 +123,7 @@ def satellite(out, config, inputs):
     summary = json.loads(summary_path.read_text())
     inputs.append(summary_path)
     satellite_maps(out, config, summary)
+    current_picture(out, config)
     chosen = next((c for c in config["control_candidates"]
                    if c["name"] == summary["control_area"]), None)
     if chosen:

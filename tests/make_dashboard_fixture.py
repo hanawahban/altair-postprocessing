@@ -43,6 +43,14 @@ def make_fixture(folder):
                                  "sensor": "Synthetic", "scene_dates": ["2000-01-01"],
                                  "pixel_size_m": 30, "crs": "EPSG:32639",
                                  "bounds_latlon": [[26.0, 50.0], [26.1, 50.1]]})
+    # a SYNTHETIC stand-in for the 10 m photo on the first page
+    write_png(out.path("maps/study_current_true_colour.png"),
+              np.dstack([classes(30) * 40] * 3))
+    out.maps.append({"id": "study_current_true_colour", "file": "maps/study_current_true_colour.png",
+                     "kind": "true_colour", "aoi": "study_10m", "epoch": "current",
+                     "epoch_label": "synthetic", "sensor": "Synthetic", "scene_dates": ["2000-01-01"],
+                     "pixel_size_m": 10, "crs": "EPSG:32639",
+                     "bounds_latlon": [[26.0, 50.0], [26.1, 50.1]]})
     out.json("maps/index.json", out.maps)
     out.csv("area_timeseries.csv", pd.DataFrame(
         [{"aoi": a, "year": y, "sensor": "Synthetic", "months": "8 9 10", "class": n,
