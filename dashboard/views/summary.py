@@ -1,6 +1,4 @@
-import numpy as np
 import streamlit as st
-from PIL import Image, ImageDraw
 
 import data
 import ui
@@ -12,26 +10,6 @@ else:
     meta = photo[0]
     ui.banner(photo[1], f"{meta['sensor']} true colour, {meta['epoch_label']}, "
                         f"{meta['pixel_size_m']} m pixels. Contains modified Copernicus Sentinel data.")
-
-before = data.map_entry("study", "before", "classes")
-after = data.map_entry("study", "after", "classes")
-if before is None or after is None:
-    st.write("Maps not produced yet. Run `python -m altair_post change`, then "
-             "`python -m altair_post export`.")
-else:
-    labels = before[0]["epoch_label"], after[0]["epoch_label"]
-    split = st.slider(f"Drag to compare {labels[0]} (left) with {labels[1]} (right)",
-                      0, 100, 50, format="%d%%")
-    cut = round(before[1].shape[1] * split / 100)
-    mixed = np.concatenate([before[1][:, :cut], after[1][:, cut:]], axis=1)
-    image = ui.enlarge(ui.paint(mixed))
-    factor = image.width / mixed.shape[1]
-    if 0 < cut < mixed.shape[1]:
-        ImageDraw.Draw(image).line([(cut * factor, 0), (cut * factor, image.height)],
-                                   fill="white", width=4)
-    st.image(ui.scale_bar(image, before[0]["pixel_size_m"] / factor), width="stretch")
-    ui.class_key(["water", "built_up", "bare_reclaimed", "vegetation"])
-    ui.note(f"{before[0]['sensor']} class maps, north up.")
 
 matrix = data.get("change_matrix.csv")
 if matrix is not None:
